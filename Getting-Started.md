@@ -1,0 +1,92 @@
+## Installation
+
+WaterPipe is a composer package, so the easiest way to add it to your project is:
+
+```bash
+composer require elementaryframework/water-pipe
+```
+
+Once installed, you can access WaterPipe classes through the namespace `\ElementaryFramework\WaterPipe`
+
+## Your first pipe 🎉 
+
+WaterPipe helps you create endpoint for your app in an easy declarative manner, wih a set of methods in the `WaterPipe` class:
+
+- `get(string $uri, callable $action)`: Used to create a GET request endpoint at the given `$uri`.
+- `post(string $uri, callable $action)`: Used to create a POST request endpoint at the given `$uri`.
+- `put(string $uri, callable $action)`: Used to create a PUT request endpoint at the given `$uri`.
+- `delete(string $uri, callable $action)`: Used to create a DELETE request endpoint at the given `$uri`.
+- `patch(string $uri, callable $action)`: Used to create a PATCH request endpoint at the given `$uri`.
+- `head(string $uri, callable $action)`: Used to create a HEAD request endpoint at the given `$uri`.
+
+All `callable` actions are functions/class methods/closures which have exactly two (02) parameters, the `Request` and the `Response`.
+
+An example of web app using WaterPipe for URL routing can be:
+
+
+```php
+<?php
+
+use ElementaryFramework\WaterPipe\WaterPipe;
+
+use ElementaryFramework\WaterPipe\HTTP\Request\Request;
+
+use ElementaryFramework\WaterPipe\HTTP\Response\Response;
+use ElementaryFramework\WaterPipe\HTTP\Response\ResponseStatus;
+use ElementaryFramework\WaterPipe\HTTP\Response\ResponseHeader;
+
+// Create the root pipe
+$root = new WaterPipe;
+
+// Add a new route to the pipe with HTTP GET method (the home page)
+$root->get("/", function (Request $req, Response $res) {
+    $res->sendHtml("<b>Welcome to my web app !</b> <a href=\"/login\">Click here to login</a>");
+});
+
+// Add a new route to the pipe with HTTP GET method (the login page)
+$root->get("/login", function (Request $req, Response $res) {
+    $res->sendFile("./pages/login.html", ResponseStatus::OkCode);
+});
+
+// Add a new route to the pipe with HTTP POST method (the login page form validation)
+$root->post("/login", function (Request $req, Response $res) {
+    // Get $_POST values
+    $body = $req->getBody();
+    $username = $body["username"];
+    $password = $body["password"];
+
+    if (validate_username($username) && validate_password($password)) {
+        // Checks if the client access this route with an AJAX request
+        if ($req->isAjax()) {
+            $res->sendJson(array(
+                "success" => true
+            ));
+        } else {
+            // Redirect the user to the members page
+            $res->redirect("/members/{$username}");
+        }
+    } else {
+        // Checks if the client access this route with an AJAX request
+        if ($req->isAjax()) {
+            $res->sendJson(array(
+                "success" => false
+            ));
+        } else {
+            // Redirect the user to the members page
+            $res->redirect("/login");
+        }
+    }
+});
+
+// Add a new route to the pipe with HTTP GET method (the member's dashboard page)
+$root->get("/members/:username", function (Request $req, Response $res) {
+    $res->sendHtml("Welcome to your dashboard <b>{$req->uri['username']}</b> !");
+});
+
+// Finally... Run the pipe
+$root->run();
+```
+
+## What next ?
+
+Read the [advanced guide](Advanced-Guide) to go further with WaterPipe.
