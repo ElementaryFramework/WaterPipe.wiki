@@ -53,7 +53,7 @@ By this way, you have the hability to leave URIs and their callbacks at the same
 RouteAction help you wrap your URI callback in a specific class. This class must extend the abstract `RouteAction` class and implement the `execute()` method. Using RouteAction, you have to access the Request and the Response of the current context through `RouteAction::_request` and `RouteAction::_response` properties.
 
 ```php
-class RouteActionExample extends \ElementaryFramework\Routing\RouteAction
+class RouteActionExample extends \ElementaryFramework\WaterPipe\Routing\RouteAction
 {
     public function execute()
     {
