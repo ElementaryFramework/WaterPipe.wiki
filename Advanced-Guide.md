@@ -171,6 +171,8 @@ This will return an instance of the [RequestUri] class.
 
 With this, you can access resolved values of variables in routes with named parameters or regex-based routes, using the `RequestUri::getParams()` method.
 
+> The `RequestUri::getParams()` method is totally different than the `Request::getParams()` method. The first one returns URI paramters, and the second returns request parameters, formerly GET parameters.
+
 [RouteAction]:https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/Routing/RouteAction.php
 [Request]:https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/Request.php
 [RequestUri]:https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/RequestUri.php
