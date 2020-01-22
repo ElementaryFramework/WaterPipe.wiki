@@ -8,7 +8,7 @@ composer require elementaryframework/water-pipe
 
 Once installed, you can access WaterPipe classes through the namespace `\ElementaryFramework\WaterPipe`
 
-## Your first pipe 🎉 
+## Your first pipe 🎉
 
 WaterPipe helps you create endpoint for your app in an easy declarative manner, wih a set of methods in the `WaterPipe` class:
 
@@ -85,6 +85,46 @@ $root->get("/members/:username", function (Request $req, Response $res) {
 
 // Finally... Run the pipe
 $root->run();
+```
+
+## Deploy it!
+
+Since when used, WaterPipe handle all your incoming requests, it's important to configure your HTTP server to redirect all (or some of) your incoming requests to the root pipe of your project (in this case, `index.php`).
+
+### Apache
+
+For Apache, you have to edit the `.htaccess` file located in the root of your app, and add these lines:
+
+```apache
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+```
+
+This will send all requests to the `index.php` file (you can replace it with any other file which contains your root pipe).
+
+### NGiNX
+
+Configure NGiNX is pretty easy, you just have to add (or update) the `location /` command of your `server` block. It have to look like:
+
+```nginx
+location / {
+    try_files $uri $uri/ /index.php?$args;
+}
+```
+
+This will say to NGiNX to redirect all non existing paths to the `index.php` file (you can replace it with any other file which contains your root pipe).
+
+If you want to redirect all paths without distinction, you have to do:
+
+
+```nginx
+location / {
+    try_files /index.php?$args;
+}
 ```
 
 ## What next ?
