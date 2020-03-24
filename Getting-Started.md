@@ -10,7 +10,7 @@ Once installed, you can access WaterPipe classes through the namespace `\Element
 
 ## Your first pipe 🎉
 
-WaterPipe helps you create endpoint for your app in an easy declarative manner, wih a set of methods in the `WaterPipe` class:
+WaterPipe helps you create endpoints for your app in an easy declarative manner, with a set of methods from the `WaterPipe` class:
 
 - `get(string $uri, callable $action)`: Used to create a GET request endpoint at the given `$uri`.
 - `post(string $uri, callable $action)`: Used to create a POST request endpoint at the given `$uri`.
@@ -18,10 +18,11 @@ WaterPipe helps you create endpoint for your app in an easy declarative manner, 
 - `delete(string $uri, callable $action)`: Used to create a DELETE request endpoint at the given `$uri`.
 - `patch(string $uri, callable $action)`: Used to create a PATCH request endpoint at the given `$uri`.
 - `head(string $uri, callable $action)`: Used to create a HEAD request endpoint at the given `$uri`.
+- `options(string $uri, callable $action)`: Used to create a OPTIONS request endpoint at the given `$uri`.
 
 All `callable` actions are functions/class methods/closures which have exactly two (02) parameters, the `Request` and the `Response`.
 
-An example of web app using WaterPipe for URL routing can be:
+An example of simple web app using WaterPipe for URL routing can be:
 
 
 ```php
@@ -38,17 +39,18 @@ use ElementaryFramework\WaterPipe\HTTP\Response\ResponseHeader;
 // Create the root pipe
 $root = new WaterPipe;
 
-// Add a new route to the pipe with HTTP GET method (the home page)
+// Add a new endpoint to the pipe with HTTP GET method (the home page)
 $root->get("/", function (Request $req, Response $res) {
     $res->sendHtml("<b>Welcome to my web app !</b> <a href=\"/login\">Click here to login</a>");
 });
 
-// Add a new route to the pipe with HTTP GET method (the login page)
+// Add a new endpoint to the pipe with HTTP GET method (the login page)
 $root->get("/login", function (Request $req, Response $res) {
     $res->sendFile("./pages/login.html", ResponseStatus::OkCode);
 });
 
-// Add a new route to the pipe with HTTP POST method (the login page form validation)
+// Add a new endpoint to the pipe with HTTP POST method (the login page form validation)
+// NOTE that the endpoint path is the same than the previous, only the HTTP method differ!
 $root->post("/login", function (Request $req, Response $res) {
     // Get $_POST values
     $body = $req->getBody();
@@ -78,13 +80,15 @@ $root->post("/login", function (Request $req, Response $res) {
     }
 });
 
-// Add a new route to the pipe with HTTP GET method (the member's dashboard page)
+// Add a new endpoint to the pipe with HTTP GET method (the member's dashboard page)
 $root->get("/members/:username", function (Request $req, Response $res) {
     $res->sendHtml("Welcome to your dashboard <b>{$req->uri['username']}</b> !");
 });
 
 // Finally... Run the pipe
 $root->run();
+
+// Nothing will be executed after a call of WaterPipe->run();
 ```
 
 ## Deploy it!
