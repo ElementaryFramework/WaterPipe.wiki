@@ -18,6 +18,12 @@
     - [Request body](#request-body)
     - [HTTP cookies](#http-cookies)
   - [RequestHeader](#requestheader)
+  - [AJAX support](#ajax-support)
+- [Handling outgoing Responses](#handling-outgoing-responses)
+  - [ResponseHeader](#responseheader)
+  - [ResponseStatus](#responsestatus)
+  - [Response body](#response-body)
+  - [Send the HTTP response](#send-the-http-response)
 
 ---
 
@@ -282,7 +288,7 @@ $pipe->post('/api/users/login', function (Request $req, Response $res) {
     // Process login...
 });
 
-$pipe->put('/api/users/:id/avatar/upload', function (Request $req, Response $res) {
+$pipe->put('/api/users/:id/avatar', function (Request $req, Response $res) {
     // Get the user id
     $userId = $req->uri['id'];
 
@@ -309,9 +315,178 @@ $pipe->get('/shop/cart/process', function (Request $req, Response $res) {
 
 ### RequestHeader
 
+When accepting a request, WaterPipe collect every header present in that request an offer you a OOP way to gather them. The [RequestHeader] class is a concrete implementation of the abstract [Header] class. It implements many methods, allowing you `get` or `set` a wide range of official HTTP header for a request (If you think an official header is missing, you can open an [issue], or make a [pull request]).
+
+```php
+$pipe->delete('/api/users/:id/avatar', function (Request $req, Response $res) {
+    $header = $req->getHeader();
+
+    $uToken = $header->getField("X-User-Token"); // Get the user token from header (custom header)
+    $origin = $header->getOrigin(); // Get the request origin (Origin header)
+
+    // Check if the request is coming from the right origin...
+    // Check the user token...
+
+    // Delete the user avatar
+});
+```
+
+### AJAX support
+
+WaterPipe is primarily built to help developers quickly and easily produce REST services, for this fact, WaterPipe have handy functionalities. One of these is the AJAX support. When a client send a request, you can check if this request was sent using AJAX (with jQuery, React.js, Vue.js, or any other frontend or HTTP library) to decide which kind of data you can process or return.
+Checking this is simple as calling a single function, `Request::isAjax()`:
+
+```php
+$pipe->post('/api/users/login', function (Request $req, Response $res) {
+    // Process login...
+
+    // Login is success, check if the request was sent using AJAX
+    if ($req->isAjax())
+    {
+        // Return JSON or XML with successful message...
+    }
+    else
+    {
+        // Redirect to the successful login page...
+    }
+});
+```
+
+## Handling outgoing Responses
+
+Like the [Request], the [Response] class is responsible to manage all the data received by the client after a request. In contrast, the Response class doesn't have a singleton access, so you will always have to create a new instance manually, or use the instance provided by the current context, to send responses to clients.
+
+The [Response] class comes with all you need to configure and send your HTTP response. A simple set of functions are:
+
+> Browse the [Response] class source code to see the complete list of functions.
+
+- `Response::setHeader()`: To define the [ResponseHeader] of the HTTP response.
+- `Response::setStatus()`: To define the [ResponseStatus] of the HTTP response.
+- `Response::setBody()`: To define the response body.
+- `Response::send()`: To send your response to the client and properly close the current request.
+
+### ResponseHeader
+
+Like the RequestHeader class, the ResponseHeader class is a concrete implementation of the abstract [Header] class, designed for use in HTTP responses.
+
+```php
+$pipe->get('/api/posts/:id', function (Request $req, Response $res) {
+    // Get the post id
+    $id = $req->uri['id'];
+
+    // Fetch the post in database...
+    $post = fetch_post_with_id($id);
+
+    // We want to send JSON data here, so prepare the response
+    $header = new ResponseHeader();
+    $header->setContentType('application/json'); // Shortcut method for official HTTP response headers
+    $header->setField('X-Post-Hash', hash_post($post)); // Custom header
+    $res->setHeader($header); // We define response headers here
+
+    // Send the response...
+});
+```
+
+### ResponseStatus
+
+The [ResponseStatus] class is used to configure the HTTP response status code and message. Many HTTP status code are already registered by default into WaterPipe, you can browse them over static constants wrapped if the [ResponseStatus] class.
+
+```php
+$pipe->get('/api/posts/:id', function (Request $req, Response $res) {
+    // Get the post id
+    $id = $req->uri['id'];
+
+    // Fetch the post in database...
+    $post = fetch_post_with_id($id);
+
+    // We want to send JSON data here, so prepare the response
+    $header = new ResponseHeader();
+    $header->setContentType('application/json'); // Shortcut method for official HTTP response headers
+    $header->setField('X-Post-Hash', hash_post($post)); // Custom header
+    $res->setHeader($header); // We define response headers here
+
+    // Everything is successful here, so we can define a status code of 200
+    $status = new ResponseStatus(ResponseStatus::OkCode); // The ResponseStatus class constructor requires the status code
+    $res->setStatus($status);
+
+    // Send the response...
+});
+```
+
+### Response body
+
+It's to you to define the response body. You can send any kind of data you want, the only requirement is that the data have to be parsed as `string`.
+
+```php
+$pipe->get('/api/posts/:id', function (Request $req, Response $res) {
+    // Get the post id
+    $id = $req->uri['id'];
+
+    // Fetch the post in database...
+    $post = fetch_post_with_id($id);
+
+    // We want to send JSON data here, so prepare the response
+    $header = new ResponseHeader();
+    $header->setContentType('application/json'); // Shortcut method for official HTTP response headers
+    $header->setField('X-Post-Hash', hash_post($post)); // Custom header
+    $res->setHeader($header); // We define response headers here
+
+    // Everything is successful here, so we can define a status code of 200
+    $status = new ResponseStatus(ResponseStatus::OkCode); // The ResponseStatus class constructor requires the status code
+    $res->setStatus($status);
+
+    // Format the post data to JSON string and define the response body
+    $body = json_encode($post);
+    $res->setBody($body);
+
+    // Send the response...
+});
+```
+
+### Send the HTTP response
+
+When everything is OK and you have finished to configure your response, simply call `Response::send()` to transfer it to the client.
+
+```php
+$pipe->get('/api/posts/:id', function (Request $req, Response $res) {
+    // Get the post id
+    $id = $req->uri['id'];
+
+    // Fetch the post in database...
+    $post = fetch_post_with_id($id);
+
+    // We want to send JSON data here, so prepare the response
+    $header = new ResponseHeader();
+    $header->setContentType('application/json'); // Shortcut method for official HTTP response headers
+    $header->setField('X-Post-Hash', hash_post($post)); // Custom header
+    $res->setHeader($header); // We define response headers here
+
+    // Everything is successful here, so we can define a status code of 200
+    $status = new ResponseStatus(ResponseStatus::OkCode); // The ResponseStatus class constructor requires the status code
+    $res->setStatus($status);
+
+    // Format the post data to JSON string and define the response body
+    $body = json_encode($post);
+    $res->setBody($body);
+
+    // Send the response...
+    $res->send();
+});
+```
+
+> **NOTE**
+> 
+> Previous seen methods can be chained, so you can prepare all your response data first, and send it in one line with `$res->setHeader($header)->setStatus($status)->setBody($body)->send();`
+
 [routeaction]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/Routing/RouteAction.php
 [request]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/Request.php
 [requesturi]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/RequestUri.php
 [requestmethod]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/RequestMethod.php
 [requestdata]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/RequestData.php
 [requestheader]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/RequestHeader.php
+[response]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Response/Response.php
+[responseheader]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Response/ResponseHeader.php
+[responsestatus]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Response/ResponseStatus.php
+[header]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Header.php
+[issue]: https://github.com/ElementaryFramework/WaterPipe/issues
+[pull request]: https://github.com/ElementaryFramework/WaterPipe/pulls
