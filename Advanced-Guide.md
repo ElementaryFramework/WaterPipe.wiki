@@ -23,7 +23,14 @@
   - [ResponseHeader](#responseheader)
   - [ResponseStatus](#responsestatus)
   - [Response body](#response-body)
-  - [Send the HTTP response](#send-the-http-response)
+  - [Send the HTTP response - The middle way](#send-the-http-response---the-middle-way)
+  - [Send the HTTP response - The long way](#send-the-http-response---the-long-way)
+  - [Send the HTTP response - The short way](#send-the-http-response---the-short-way)
+    - [sendHtml](#sendhtml)
+    - [sendJsonString](#sendjsonstring)
+    - [sendJson](#sendjson)
+    - [sendText](#sendtext)
+    - [sendFile](#sendfile)
 
 ---
 
@@ -443,7 +450,7 @@ $pipe->get('/api/posts/:id', function (Request $req, Response $res) {
 });
 ```
 
-### Send the HTTP response
+### Send the HTTP response - The middle way
 
 When everything is OK and you have finished to configure your response, simply call `Response::send()` to transfer it to the client.
 
@@ -471,12 +478,169 @@ $pipe->get('/api/posts/:id', function (Request $req, Response $res) {
 
     // Send the response...
     $res->send();
+
+    // Nothing will be executed after this call!
 });
 ```
 
 > **NOTE**
-> 
+>
 > Previous seen methods can be chained, so you can prepare all your response data first, and send it in one line with `$res->setHeader($header)->setStatus($status)->setBody($body)->send();`
+
+### Send the HTTP response - The long way
+
+With WaterPipe you have the ability to send parts of the response separately. For that, you can use:
+
+- `Response::sendHeaders()`: Send only response headers. This method will assume that you HAVE NOT sent the response body before.
+- `Response::sendBody()`: Send only the response body.
+- `Response::close()`: Close the response, and exit properly.
+
+With this, you are able to define and send response data many times before close the connection, or even only send a part of the response (very useful for somme HTTP methods like HEAD, which only want headers, and no body content).
+
+> **NOTE**
+>
+> When sending response parts separately, you are responsible to choose when to trigger the `beforeSend` WaterPipe event.
+
+```php
+$pipe->get('/api/posts/:id', function (Request $req, Response $res) {
+    // Get the post id
+    $id = $req->uri['id'];
+
+    // Fetch the post in database...
+    $post = fetch_post_with_id($id);
+
+    // We can trigger the beforeSend event here for example.
+    // Note that it's to you to choose the right place to trigger the event.
+    // You just have to trigger it BEFORE the first response part is sent.
+    WaterPipe::triggerBeforeSendEvent($res);
+
+    // We want to send JSON data here, so prepare the response
+    $header = new ResponseHeader();
+    $header->setContentType('application/json'); // Shortcut method for official HTTP response headers
+    $header->setField('X-Post-Hash', hash_post($post)); // Custom header
+    $res->setHeader($header); // We define response headers here
+
+    // Everything is successful here, so we can define a status code of 200
+    $status = new ResponseStatus(ResponseStatus::OkCode); // The ResponseStatus class constructor requires the status code
+    $res->setStatus($status);
+
+    // Send the response header FIRST (otherwise it will surely fails)
+    // The response status MUST BE DEFINED when sending headers
+    $res->sendHeaders();
+
+    // Format the post data to JSON string and define the response body
+    $body = json_encode($post);
+    $res->setBody($body);
+
+    // Send the response body...
+    $res->sendBody();
+
+    // Everything is OK, close the connection
+    $res->close();
+
+    // Nothing will be executed after this call!
+});
+```
+
+> **NOTE**
+>
+> Previous seen methods can also be chained, so you can prepare all your response data first, and send it, as parts, in one line with `$res->setHeader($header)->setStatus($status)->sendHeaders()->setBody($body)->sendBody()->close();`
+
+### Send the HTTP response - The short way
+
+You have surely noticed that send a response is very tricky, but let you customize everything. However, WaterPipe has handy methods to allow you quickly configure and send HTTP response in one call! These are:
+
+#### sendHtml
+
+`sendHtml` is used to, like his name explain, send an HTML content to the client. It will set the `Content-Type` header value to `text/html`, with the default charset defined in [WaterPipe configuration](#waterpipe-configuration). The method signature is:
+
+`sendHtml(string $body, int $status = ResponseStatus::OkCode)`
+
+```php
+$pipe->get('/', function (Request $req, Response $res) {
+    $res->sendHtml("<h1>Welcome</h1><p>Click <a href=\"/login\">here</a> to login!</p>");
+});
+```
+
+#### sendJsonString
+
+`sendJsonString` is used to send a string in JSON format to the client. It will set the `Content-Type` header value to `application/json`, with the default charset defined in [WaterPipe configuration](#waterpipe-configuration). The method signature is:
+
+`sendJsonString(string $body, int $status = ResponseStatus::OkCode)`
+
+```php
+$pipe->post('/api/say/hello', function (Request $req, Response $res) {
+    $res->sendJsonString('{"hello": "world"}');
+});
+```
+
+#### sendJson
+
+`sendJson` take as first parameter an `array`, which will be formatted to JSON using `json_encode` (without extra parameters) and sent to the client. It will set the `Content-Type` header value to `application/json`, with the default charset defined in [WaterPipe configuration](#waterpipe-configuration). The method signature is:
+
+`sendJson(array $json, int $status = ResponseStatus::OkCode)`
+
+```php
+$pipe->post('/api/say/hello', function (Request $req, Response $res) {
+    $res->sendJson(["hello" => "world"]);
+});
+```
+
+#### sendText
+
+`sendText` just sends a raw text to the client. It will set the `Content-Type` header value to `text/plain`, with the default charset defined in [WaterPipe configuration](#waterpipe-configuration). The method signature is:
+
+`sendText(string $body, int $status = ResponseStatus::OkCode)`
+
+```php
+$pipe->get('/license', function (Request $req, Response $res) {
+    $res->sendText("A long license text can go here...");
+});
+```
+
+#### sendFile
+
+`sendFile` sends a file content to the client. Here the `Content-Type` header value can be customized with the third parameter. The method signature is:
+
+`sendFile(string $path, int $status = ResponseStatus::OkCode, string $mime = null)`
+
+```php
+$pipe->get('/user/:id/avatar', function (Request $req, Response $res) {
+    // Compute the path to the user's avatar
+    $path = "/files/users/{$req->uri['id']}/avatar.png";
+
+    // Send the file to the client
+    $res->sendFile($path, ResponseStatus::OkCode, "image/png");
+});
+
+$pipe->get('/assets/:name.css', function (Request $req, Response $res) {
+    // Compute the path to the asset file
+    $path = "/files/assets/css/{$req->uri['name']}.css";
+
+    // Send the file to the client
+    $res->sendFile($path, ResponseStatus::OkCode, "text/css");
+});
+```
+
+**Extra**: Example using [FireFS](https://github.com/ElementaryFramework/FireFS)
+
+```php
+// A GET request to /assets/scripts/vendor/jquery/jquery.min.js will execute this pipe, for example
+$pipe->get('/assets/(.+)', function (Request $req, Response $res) {
+    $fs = new FireFS("/files/assets/");
+    $params = $req->uri->getParams();
+
+    // Compute the path to the asset file
+    $path = $params[0]; // scripts/vendor/jquery/jquery.min.js
+
+    if ($fs->exists($path)) {
+        $res->sendFile($fs->toInternalPath($path), ResponseStatus::OkCode, $fs->mimeType($path));
+    } else {
+        $res->sendText("Asset file not found.", ResponseStatus::NotFoundCode);
+    }
+});
+```
+
 
 [routeaction]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/Routing/RouteAction.php
 [request]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/Request.php
