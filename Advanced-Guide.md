@@ -40,7 +40,12 @@ If you want, you can customize the behavior of WaterPipe using the `WaterPipeCon
 
 - `queryStringEnabled`: This option is a `boolean` defining if the use of **query strings** are enabled in your pipes. The default value is **`true`** ;
 - `defaultCharset`: This option is a `string` defining the default charset to use when processing responses. The default value is **`"utf-8"`** ;
-- `useStderr`: This option is a `boolean` defining if WaterPipe have to use the `STDERR` output channel to print errors and uncaught exceptions. The default value is **`true`** .
+- `errorLogger`: This option allow you to define an `IErrorLogger` implementation to log errors and uncaught exceptions. Since you can implement your own error logger, there are predefined implementations bundled into WaterPipe:
+  - `StdErrorLogger`: Which log errors to the `STDERR` output stream.
+  - `DefaultErrorLogger`: Which log errors using the `error_log` PHP function. You can customize this logger using its constructor.
+
+Deprecated options are:
+- `useStderr`: This option is a `boolean` defining if WaterPipe have to use the `STDERR` output channel to print errors and uncaught exceptions. The default value is **`false`** .
 
 To configure WaterPipe, you just have to retrieve the singleton and define values, **before** creating pipes.
 
@@ -51,7 +56,8 @@ use \ElementaryFramework\WaterPipe\WaterPipeConfig;
 
 // Edit configuration
 $config = WaterPipeConfig::get();
-$config->setUseStderr(false);
+$config->setUseStderr(false); // DEPRECATED since 1.3.0
+$config->setErrorLogger(new DefaultErrorLogger()); // RECOMMENDED way to log errors since 1.4.0
 $config->setDefaultCharset("ISO-8859-1");
 
 // You can now create your pipes...
