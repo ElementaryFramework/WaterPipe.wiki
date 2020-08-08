@@ -31,6 +31,7 @@
     - [sendJson](#sendjson)
     - [sendText](#sendtext)
     - [sendFile](#sendfile)
+- [Handling common HTTP errors](#handling-common-http-errors)
 
 ---
 
@@ -647,6 +648,21 @@ $pipe->get('/assets/(.+)', function (Request $req, Response $res) {
 });
 ```
 
+## Handling common HTTP errors
+
+WaterPipe allows you to quickly handle the common HTTP errors `404` and `500`.
+
+```php
+// Handle 404 errors
+$pipe->error(ResponseStatus::NotFoundCode, function (Request $req, Response $res) {
+    $res->sendText('404 Not Found Error.', ResponseStatus::NotFoundCode);
+});
+
+// Handle 500 errors
+$pipe->error(ResponseStatus::InternalServerErrorCode, function (Request $req, Response $res) {
+    $res->sendText('An error occurred while processing the request. Please contact support if the error persist.', ResponseStatus::InternalServerErrorCode);
+});
+```
 
 [routeaction]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/Routing/RouteAction.php
 [request]: https://github.com/ElementaryFramework/WaterPipe/blob/master/src/WaterPipe/HTTP/Request/Request.php
