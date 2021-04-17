@@ -127,7 +127,7 @@ If you want to redirect all paths without distinction, you have to do:
 
 ```nginx
 location / {
-    try_files /index.php?$args;
+    try_files $uri /index.php?$args;
 }
 ```
 
